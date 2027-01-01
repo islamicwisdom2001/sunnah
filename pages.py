@@ -88,7 +88,7 @@ if __name__=='__main__':
             o+=[f'<li><a href="{SL[b,i]}">{ad(B[b][i][0] or "بلا رقم")}</a>: {esc(cut(matn(B[b][i]),110))}</li>' for i in range(a,z)]
             page(f'{BG[b]}/k{k+1}.html',f'{kt} | {BN[b]}',f'أحاديث {kt} من {BN[b]} بالتشكيل، مع الشرح وسلسلة الرواة.',''.join(o)+'</ul>',[(BN[b],BG[b]+'/'),(kt,f'{BG[b]}/k{k+1}')])
         page(f'{BG[b]}/index.html',f'{BN[b]} كاملًا بالتشكيل | شجرة السنّة',f'{BN[b]}: {ar(len(B[b]))} حديثًا بالتشكيل، مع الشرح وسلسلة الرواة.',f'<h1>{BN[b]}</h1><ul>'+''.join(f'<li><a href="k{k+1}">{esc(D["sec"][b].get(str(s),"") or "أحاديث")}</a> ({ar(z-a)})</li>' for k,(s,a,z) in enumerate(KT[b]))+'</ul>',[(BN[b],BG[b]+'/')])
-    LB=J('lib.json') if os.path.exists(P('lib.json')) else [];LG={'n':'nawawi40','u':'umda','t':'thulathiyat','m':'urjuza'}
+    LB=J('lib.json') if os.path.exists(P('lib.json')) else [];LG={'n':'nawawi40','u':'umda','t':'thulathiyat','m':'urjuza','a':'adab','k':'adhkar'}
     for bk in LB:
         q=LG[bk['id']];L=J(f"lib-{bk['id']}.json");au=esc(bk['a'])+('' if bk['id']=='t' else f" (ت {bk['d']} هـ)")
         if bk['id']=='m':
@@ -99,7 +99,7 @@ if __name__=='__main__':
             page(f'lib/{q}.html',f"{bk['t']} كاملة بالتشكيل | {bk['a']}",f"{bk['t']}: {bk['x']}",''.join(o)+f"<p class=\"s\">{bk['s']}</p>",[('الكتب','books'),(bk['t'],f'lib/{q}')]);continue
         lst=[f"<h1>{bk['t']}</h1><p class=\"s\">{au}. {bk['x']}</p>"];cur=None
         for j,x in enumerate(L):
-            c=bk['c'][x[1]];kt='، '.join(v for v in c if v) if bk['id']=='u' else ''
+            c=bk['c'][x[1]];kt='، '.join(v for v in c if v) if bk['id'] in 'uak' else ''
             pl=re.sub(r'\n~[^\n]*',' ',x[2]).replace('\n',' ');w=pl.split(' ')[x[6]:];pl=' '.join(w);m=re.search(r'["«]([^"»]{12,})',pl);m=bare(m[1]) if m else bare(pl)
             if len(m)<15: m=bare(pl)
             nm=f"{bk['t']} {ar(x[0])}"
@@ -108,8 +108,11 @@ if __name__=='__main__':
             cur=c;lst.append(f'<li><a href="{q}/{x[0]}">{ar(x[0])}</a>: {esc(cut(m,110))}</li>')
             o=[f'<h1>{esc(nm)}: {esc(cut(m,90))}</h1><div class="p"><p class="s" style="margin:0">{esc(kt or bk["t"])}، الحديث {ar(x[0])}</p>'+''.join(f'<p class="{"s" if l[0]=="~" else "t"}">{esc(l.lstrip("~"))}</p>' for l in x[2].split('\n'))+(f'<p class="s">{"قال النووي: " if bk["id"]=="n" else ""}{esc(ad(x[3]))}</p>' if x[3] else '')+f'</div><a class="go" href="{SITE}#lib-{bk["id"]}-{x[0]}">افتح شجرة السند</a>']
             if x[5]: o.append(f'<h2>ما قيل في سنده</h2><p>{esc(x[5])}</p><p class="s">{esc(bk["by"])}</p>')
+            if bk['id']=='a' and len(x)>7:
+                N_=[N[v][0] for v in reversed(x[7][1:])];N_=(['النبي ﷺ'] if x[7][0]&1 and N[x[7][-1]][1]==1 else [])+N_
+                o.append('<h2>سند البخاري في هذا الكتاب</h2><ol class="c">'+''.join(f'<li>{esc(ad(v))}</li>' for v in N_)+'<li>الأدب المفرد</li></ol>')
             for b,i in x[4]:
-                h=B[b][i];ch=x[7] if len(x)>7 else next((v for v in h[4] if v[0]&1),h[4][0] if h[4] else None)
+                h=B[b][i];ch=x[7] if len(x)>7 and bk['id']!='a' else next((v for v in h[4] if v[0]&1),h[4][0] if h[4] else None)
                 gr=''.join(f'<span class="b{" w" if BAD.search(g[1]) else ""}">{esc(g[0])}: {esc(g[1])}</span>' for g in h[6]) if b>1 else ''
                 o.append(f'<h2>في {BN[b]}</h2><p><a href="{lk(b,i)}">{BN[b]} {ad(h[0] or "بلا رقم")}</a>{gr}</p>')
                 if ch:
