@@ -48,6 +48,14 @@ def matn(h):
     t=bare(m[1]) if m else ''
     return t if len(t)>14 else bare(' '.join(h[2].split(' ')[h[3]:])) or bare(h[2])
 CSS=''':root{--g:#1f5a3a;--k:#20362a;--s:#586b5b;--l:#dfe4d2}*{box-sizing:border-box}body{margin:0;background:#f7f6ee;color:var(--k);font:19px/1.9 "Segoe UI","Noto Naskh Arabic",Tahoma,sans-serif}a{color:var(--g);text-underline-offset:4px}header{background:var(--g);padding:14px 18px}header a{color:#fff;text-decoration:none;font-weight:700;font-size:22px;margin-inline-end:20px}header a+a{font-size:17px;font-weight:400}main{max-width:820px;margin:auto;padding:18px}h1{font-size:25px;line-height:1.6;margin:10px 0}h2{font-size:21px;margin:30px 0 8px;color:var(--g)}.p{background:#fff;border:1px solid var(--l);border-radius:14px;padding:20px}.t{font:25px/2.1 "Traditional Arabic","Amiri","Noto Naskh Arabic","Times New Roman",serif;margin:0}.i{color:#6f7f70}.s{color:var(--s);font-size:16px}.b{display:inline-block;background:#e6f0df;border-radius:8px;padding:2px 12px;margin:10px 0 0 8px;font-size:16px}.w{background:#f7ddd3}.go{display:inline-block;background:var(--g);color:#fff;text-decoration:none;border-radius:10px;padding:10px 20px;margin:16px 0}nav.pn{display:flex;justify-content:space-between;gap:12px;margin:30px 0}li{margin:6px 0}ol.c{padding-inline-start:26px}ul{padding-inline-start:22px}footer{max-width:820px;margin:auto;padding:10px 18px 50px;color:var(--s);font-size:16px;border-top:1px solid var(--l)}.g a{display:inline-block;padding:4px 10px}'''
+SHR={'k':'شرح النووي، من كتابه الأذكار','r':'شرح النووي، من كتابه رياض الصالحين','u':'شرح المؤلف عبد الغني المقدسي، من كتابه عمدة الأحكام'}
+def lines(t,k):
+    o='';pr=''
+    for l in t.split('\n'):
+        c=l[:1] if l[:1] in '~^' else ''
+        if c=='^' and pr!='^': o+=f'<h3>{SHR[k]}</h3>'
+        o+=f'<p class="{"s" if c=="~" else "t"}">{esc(l[1:] if c else l)}</p>';pr=c
+    return o
 def page(path,title,desc,body,crumbs,noindex=False):
     up='../'*path.count('/');url=SITE+re.sub(r'(index)?\.html$','',path)
     ld=json.dumps({'@context':'https://schema.org','@type':'BreadcrumbList','itemListElement':[{'@type':'ListItem','position':k+1,'name':n,'item':SITE+u} for k,(n,u) in enumerate([('شجرة السنّة','')]+crumbs)]},ensure_ascii=False).replace('<','\\u003c')
@@ -100,19 +108,19 @@ if __name__=='__main__':
         lst=[f"<h1>{bk['t']}</h1><p class=\"s\">{au}. {bk['x']}</p>"];cur=None
         for j,x in enumerate(L):
             c=bk['c'][x[1]];kt='، '.join(v for v in c if v) if bk['id'] in 'uakrb' else ''
-            pl=re.sub(r'\n~[^\n]*',' ',x[2]).replace('\n',' ');w=pl.split(' ')[x[6]:];pl=' '.join(w);m=re.search(r'["«]([^"»]{12,})',pl);m=bare(m[1]) if m else bare(pl)
+            pl=re.sub(r'\n[~^][^\n]*',' ',x[2]).lstrip('~^').replace('\n',' ');w=pl.split(' ')[x[6]:];pl=' '.join(w);m=re.search(r'["«]([^"»]{12,})',pl);m=bare(m[1]) if m else bare(pl)
             if len(m)<15: m=bare(pl)
             nm=f"{bk['t']} {ar(x[0])}"
             if c!=cur and kt: lst.append(('</ul>' if cur else '')+f'<h2>{esc(kt)}</h2><ul>')
             elif cur is None: lst.append('<ul>')
             cur=c;lst.append(f'<li><a href="{q}/{x[0]}">{ar(x[0])}</a>: {esc(cut(m,110))}</li>')
-            o=[f'<h1>{esc(nm)}: {esc(cut(m,90))}</h1><div class="p"><p class="s" style="margin:0">{esc(kt or bk["t"])}، الحديث {ar(x[0])}</p>'+''.join(f'<p class="{"s" if l[0]=="~" else "t"}">{esc(l.lstrip("~"))}</p>' for l in x[2].split('\n'))+(f'<p class="s">{"قال النووي: " if bk["id"]=="n" else ""}{esc(ad(x[3]))}</p>' if x[3] else '')+f'</div><a class="go" href="{SITE}#lib-{bk["id"]}-{x[0]}">افتح شجرة السند</a>']
+            o=[f'<h1>{esc(nm)}: {esc(cut(m,90))}</h1><div class="p"><p class="s" style="margin:0">{esc(kt or bk["t"])}، الحديث {ar(x[0])}</p>'+lines(x[2],bk['id'])+(f'<p class="s">{"قال النووي: " if bk["id"]=="n" else ""}{esc(ad(x[3]))}</p>' if x[3] else '')+f'</div><a class="go" href="{SITE}#lib-{bk["id"]}-{x[0]}">افتح شجرة السند</a>']
             if x[5]: o.append(f'<h2>ما قيل في سنده</h2><p>{esc(x[5])}</p><p class="s">{esc(bk["by"])}</p>')
             if bk['id']=='a' and len(x)>7:
                 N_=[N[v][0] for v in reversed(x[7][1:])];N_=(['النبي ﷺ'] if x[7][0]&1 and N[x[7][-1]][1]==1 else [])+N_
                 o.append('<h2>سند البخاري في هذا الكتاب</h2><ol class="c">'+''.join(f'<li>{esc(ad(v))}</li>' for v in N_)+'<li>الأدب المفرد</li></ol>')
             for b,i in x[4]:
-                h=B[b][i];ch=x[7] if len(x)>7 and bk['id']!='a' else next((v for v in h[4] if v[0]&1),h[4][0] if h[4] else None)
+                h=B[b][i];ch=x[7] if len(x)>7 and x[7] and bk['id']!='a' else next((v for v in h[4] if v[0]&1),h[4][0] if h[4] else None)
                 gr=''.join(f'<span class="b{" w" if BAD.search(g[1]) else ""}">{esc(g[0])}: {esc(g[1])}</span>' for g in h[6]) if b>1 else ''
                 o.append(f'<h2>في {BN[b]}</h2><p><a href="{lk(b,i)}">{BN[b]} {ad(h[0] or "بلا رقم")}</a>{gr}</p>')
                 if ch:
