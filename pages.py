@@ -88,7 +88,7 @@ if __name__=='__main__':
             o+=[f'<li><a href="{SL[b,i]}">{ad(B[b][i][0] or "بلا رقم")}</a>: {esc(cut(matn(B[b][i]),110))}</li>' for i in range(a,z)]
             page(f'{BG[b]}/k{k+1}.html',f'{kt} | {BN[b]}',f'أحاديث {kt} من {BN[b]} بالتشكيل، مع الشرح وسلسلة الرواة.',''.join(o)+'</ul>',[(BN[b],BG[b]+'/'),(kt,f'{BG[b]}/k{k+1}')])
         page(f'{BG[b]}/index.html',f'{BN[b]} كاملًا بالتشكيل | شجرة السنّة',f'{BN[b]}: {ar(len(B[b]))} حديثًا بالتشكيل، مع الشرح وسلسلة الرواة.',f'<h1>{BN[b]}</h1><ul>'+''.join(f'<li><a href="k{k+1}">{esc(D["sec"][b].get(str(s),"") or "أحاديث")}</a> ({ar(z-a)})</li>' for k,(s,a,z) in enumerate(KT[b]))+'</ul>',[(BN[b],BG[b]+'/')])
-    LB=J('lib.json') if os.path.exists(P('lib.json')) else [];LG={'n':'nawawi40','u':'umda','t':'thulathiyat','m':'urjuza','a':'adab','k':'adhkar'}
+    LB=J('lib.json') if os.path.exists(P('lib.json')) else [];LG={'n':'nawawi40','u':'umda','t':'thulathiyat','m':'urjuza','a':'adab','k':'adhkar','r':'riyad','b':'bulugh'}
     for bk in LB:
         q=LG[bk['id']];L=J(f"lib-{bk['id']}.json");au=esc(bk['a'])+('' if bk['id']=='t' else f" (ت {bk['d']} هـ)")
         if bk['id']=='m':
@@ -99,7 +99,7 @@ if __name__=='__main__':
             page(f'lib/{q}.html',f"{bk['t']} كاملة بالتشكيل | {bk['a']}",f"{bk['t']}: {bk['x']}",''.join(o)+f"<p class=\"s\">{bk['s']}</p>",[('الكتب','books'),(bk['t'],f'lib/{q}')]);continue
         lst=[f"<h1>{bk['t']}</h1><p class=\"s\">{au}. {bk['x']}</p>"];cur=None
         for j,x in enumerate(L):
-            c=bk['c'][x[1]];kt='، '.join(v for v in c if v) if bk['id'] in 'uak' else ''
+            c=bk['c'][x[1]];kt='، '.join(v for v in c if v) if bk['id'] in 'uakrb' else ''
             pl=re.sub(r'\n~[^\n]*',' ',x[2]).replace('\n',' ');w=pl.split(' ')[x[6]:];pl=' '.join(w);m=re.search(r'["«]([^"»]{12,})',pl);m=bare(m[1]) if m else bare(pl)
             if len(m)<15: m=bare(pl)
             nm=f"{bk['t']} {ar(x[0])}"
@@ -122,6 +122,11 @@ if __name__=='__main__':
             o.append('<nav class="pn">'+(f'<a href="{L[j-1][0]}">الحديث السابق</a>' if j else '<span></span>')+f'<a href="../{q}">{bk["t"]}</a>'+(f'<a href="{L[j+1][0]}">الحديث التالي</a>' if j+1<len(L) else '<span></span>')+'</nav>')
             page(f'lib/{q}/{x[0]}.html',f'{cut(m,58)} | {nm}',f'{cut(m,120)} {nm}. النص، ومن رواه، وسلسلة رواته.',''.join(o).replace('href="../'+q+'"',f'href="{SITE}lib/{q}"'),[('الكتب','books'),(bk['t'],f'lib/{q}'),(nm,f'lib/{q}/{x[0]}')])
         page(f'lib/{q}.html',f"{bk['t']} كاملًا | {bk['a']}",f"{bk['t']}: {bk['x']}",''.join(lst)+f"</ul><p class=\"s\">{bk['s']}</p>",[('الكتب','books'),(bk['t'],f'lib/{q}')])
+    if os.path.exists(P('dhikr.json')):
+        G=J('dhikr.json');W=(('m','morning','أذكار الصباح'),('e','evening','أذكار المساء'),('p','prayer','أذكار بعد الصلاة'),('s','sleep','أذكار النوم'))
+        for w,u,t in W:
+            L_=[g for g in G if w in g['s']]
+            page(f'daily/{u}.html',f'{t} مكتوبة بالتشكيل مع المصدر | شجرة السنّة',f'{t} من كتاب الأذكار للنووي، بالتشكيل، ومع كل ذكر عدده ومصدره.',f'<h1>{t}</h1><a class="go" href="{SITE}#dhikr-{w}">افتحها مع العدّاد</a>'+''.join(f'<div class="p">'+(f'<p class="s" style="margin:0">{esc(g["h"])}</p>' if g['h'] else '')+''.join(f'<p class="t">{esc(l)}</p>' for l in g['t'].split('\n'))+f'<p class="s">{("تُقال "+ar(g["n"])+(" مرات" if g["n"]<11 else " مرة")+". ") if g["n"]>1 else ""}{esc(g["x"])+". " if g["x"] else ""}<a href="{lk(g["b"],g["i"])}">{BN[g["b"]]} {ad(B[g["b"]][g["i"]][0])}</a>{"، "+esc(g["g"]) if g["g"] else ""}</p></div>' for g in L_)+'<ul>'+''.join(f'<li><a href="{SITE}daily/{b}">{c}</a></li>' for a,b,c in W if a!=w)+'</ul>',[('الأذكار','daily/morning'),(t,f'daily/{u}')])
     page('books.html','الكتب الستة | شجرة السنّة','البخاري ومسلم وأبو داود والترمذي والنسائي وابن ماجه، بالتشكيل مع الشرح وسلسلة الرواة.','<h1>الكتب الستة</h1><ul>'+''.join(f'<li><a href="{BG[b]}/">{BN[b]}</a> ({ar(len(B[b]))} حديثًا)</li>' for b in B)+'</ul>'+('<h2>المكتبة</h2><ul>'+''.join(f'<li><a href="lib/{LG[k["id"]]}">{k["t"]}</a>، {esc(k["a"])}</li>' for k in LB)+'</ul>' if LB else ''),[('الكتب الستة','books')])
     open(OUT+'/sitemap.xml','w').write('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+''.join(f'<url><loc>{u}</loc></url>' for u in [SITE]+URL)+'</urlset>')
     print('pages',len(URL)+thin,'not for search',thin);assert len(URL)<50000
