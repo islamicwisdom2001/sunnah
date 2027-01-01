@@ -49,10 +49,12 @@ def matn(h):
     return t if len(t)>14 else bare(' '.join(h[2].split(' ')[h[3]:])) or bare(h[2])
 CSS=''':root{--g:#1f5a3a;--k:#20362a;--s:#586b5b;--l:#dfe4d2}*{box-sizing:border-box}body{margin:0;background:#f7f6ee;color:var(--k);font:19px/1.9 "Segoe UI","Noto Naskh Arabic",Tahoma,sans-serif}a{color:var(--g);text-underline-offset:4px}header{background:var(--g);padding:14px 18px}header a{color:#fff;text-decoration:none;font-weight:700;font-size:22px;margin-inline-end:20px}header a+a{font-size:17px;font-weight:400}main{max-width:820px;margin:auto;padding:18px}h1{font-size:25px;line-height:1.6;margin:10px 0}h2{font-size:21px;margin:30px 0 8px;color:var(--g)}.p{background:#fff;border:1px solid var(--l);border-radius:14px;padding:20px}.t{font:25px/2.1 "Traditional Arabic","Amiri","Noto Naskh Arabic","Times New Roman",serif;margin:0}.i{color:#6f7f70}.s{color:var(--s);font-size:16px}.b{display:inline-block;background:#e6f0df;border-radius:8px;padding:2px 12px;margin:10px 0 0 8px;font-size:16px}.w{background:#f7ddd3}.go{display:inline-block;background:var(--g);color:#fff;text-decoration:none;border-radius:10px;padding:10px 20px;margin:16px 0}nav.pn{display:flex;justify-content:space-between;gap:12px;margin:30px 0}li{margin:6px 0}ol.c{padding-inline-start:26px}ul{padding-inline-start:22px}footer{max-width:820px;margin:auto;padding:10px 18px 50px;color:var(--s);font-size:16px;border-top:1px solid var(--l)}.g a{display:inline-block;padding:4px 10px}'''
 SHR={'k':'شرح النووي، من كتابه الأذكار','r':'شرح النووي، من كتابه رياض الصالحين','u':'شرح المؤلف عبد الغني المقدسي، من كتابه عمدة الأحكام'}
+def nn(x): return x[0]>5000
 def lines(t,k):
     o='';pr=''
     for l in t.split('\n'):
-        c=l[:1] if l[:1] in '~^' else ''
+        c=l[:1] if l[:1] in ('~','^','#','%') else ''
+        if c=='#': o+=f'<h3>{esc(l[1:])}</h3>';pr=c;continue
         if c=='^' and pr!='^': o+=f'<h3>{SHR[k]}</h3>'
         o+=f'<p class="{"s" if c=="~" else "t"}">{esc(l[1:] if c else l)}</p>';pr=c
     return o
@@ -108,13 +110,13 @@ if __name__=='__main__':
         lst=[f"<h1>{bk['t']}</h1><p class=\"s\">{au}. {bk['x']}</p>"];cur=None
         for j,x in enumerate(L):
             c=bk['c'][x[1]];kt='، '.join(v for v in c if v) if bk['id'] in 'uakrb' else ''
-            pl=re.sub(r'\n[~^][^\n]*',' ',x[2]).lstrip('~^').replace('\n',' ');w=pl.split(' ')[x[6]:];pl=' '.join(w);m=re.search(r'["«]([^"»]{12,})',pl);m=bare(m[1]) if m else bare(pl)
+            pl=(re.sub(r'(^|\n)[~^#%][^\n]*',' ',x[2]).strip() or re.sub('[~^#%]','',x[2].replace('#فصل\n',''))).replace('\n',' ');w=pl.split(' ')[x[6]:];pl=' '.join(w);m=re.search(r'["«]([^"»]{12,})',pl);m=bare(m[1]) if m else bare(pl)
             if len(m)<15: m=bare(pl)
-            nm=f"{bk['t']} {ar(x[0])}"
+            nm=f"{bk['t']}، {cut(kt,60)}" if nn(x) else f"{bk['t']} {ar(x[0])}"
             if c!=cur and kt: lst.append(('</ul>' if cur else '')+f'<h2>{esc(kt)}</h2><ul>')
             elif cur is None: lst.append('<ul>')
-            cur=c;lst.append(f'<li><a href="{q}/{x[0]}">{ar(x[0])}</a>: {esc(cut(m,110))}</li>')
-            o=[f'<h1>{esc(nm)}: {esc(cut(m,90))}</h1><div class="p"><p class="s" style="margin:0">{esc(kt or bk["t"])}، الحديث {ar(x[0])}</p>'+lines(x[2],bk['id'])+(f'<p class="s">{"قال النووي: " if bk["id"]=="n" else ""}{esc(ad(x[3]))}</p>' if x[3] else '')+f'</div><a class="go" href="{SITE}#lib-{bk["id"]}-{x[0]}">افتح شجرة السند</a>']
+            cur=c;lst.append(f'<li><a href="{q}/{x[0]}">{'فصل' if nn(x) else ar(x[0])}</a>: {esc(cut(m,110))}</li>')
+            o=[f'<h1>{esc(nm)}: {esc(cut(m,90))}</h1><div class="p"><p class="s" style="margin:0">{esc(kt or bk["t"])}، {"من كلام النووي" if nn(x) else "الحديث "+ar(x[0])}</p>'+lines(x[2],bk['id'])+(f'<p class="s">{"قال النووي: " if bk["id"]=="n" else ""}{esc(ad(x[3]))}</p>' if x[3] else '')+f'</div><a class="go" href="{SITE}#lib-{bk["id"]}-{x[0]}">افتح شجرة السند</a>']
             if x[5]: o.append(f'<h2>ما قيل في سنده</h2><p>{esc(x[5])}</p><p class="s">{esc(bk["by"])}</p>')
             if bk['id']=='a' and len(x)>7:
                 N_=[N[v][0] for v in reversed(x[7][1:])];N_=(['النبي ﷺ'] if x[7][0]&1 and N[x[7][-1]][1]==1 else [])+N_
